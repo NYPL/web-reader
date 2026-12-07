@@ -30,7 +30,8 @@
     "cors-proxy": "node example/cors-proxy.js",
     "release": "release-it --verbose",
     "release:alpha": "release-it --verbose --preRelease=alpha",
-    "playwright": "npx playwright test"
+    "playwright": "npx playwright test",
+    "playwright:a11y": "playwright test a11y --project=chromium"
   },
   "peerDependencies": {
     "@chakra-ui/react": "2.8.2",
@@ -66,6 +67,7 @@
     "module": false
   },
   "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
     "@babel/core": "7.24.3",
     "@emotion/jest": "11.11.0",
     "@playwright/test": "1.57.0",
