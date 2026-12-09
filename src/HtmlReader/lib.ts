@@ -1,6 +1,6 @@
 import { Injectable } from '../Readium/Injectable';
 import { Locator } from '../Readium/Locator';
-import { WebpubManifest, ColorMode, FontFamily } from '../types';
+import { ColorMode, FontFamily, WebpubManifest } from '../types';
 import { ReadiumLink } from '../WebpubManifestTypes/ReadiumLink';
 import { ActiveState } from './types';
 
@@ -173,7 +173,7 @@ export function calcPosition(
     Math.ceil((resourceSize - containerSize) / containerSize) + 1;
   const progression = scrollPosition / resourceSize;
 
-  const isAtBottom = scrollPosition + containerSize === resourceSize;
+  const isAtBottom = scrollPosition + containerSize >= resourceSize - 1;
 
   // we use round to get the closest page to the scrollTop, unless
   // you are at the complete bottom.
