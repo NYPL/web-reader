@@ -31,7 +31,7 @@
     "release": "release-it --verbose",
     "release:alpha": "release-it --verbose --preRelease=alpha",
     "playwright": "playwright test",
-    "playwright:a11y": "playwright test a11y --project=chromium"
+    "playwright:a11y": "playwright test a11y"
   },
   "peerDependencies": {
     "@chakra-ui/react": "2.8.2",
