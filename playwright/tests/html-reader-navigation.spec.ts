@@ -64,6 +64,20 @@ test.describe('Test navigation in HTML pub', () => {
     await htmlReaderPage.loadPage();
     await expect(htmlReaderPage.previousPageButton).toBeVisible();
     await expect(htmlReaderPage.previousPageButton).toBeEnabled();
+    const metrics = await page
+      .locator('#reader-content')
+      .evaluate((iframe: HTMLIFrameElement) => {
+        const html = iframe.contentDocument!.documentElement;
+        return {
+          scrollTop: html.scrollTop,
+          scrollHeight: html.scrollHeight,
+          containerHeight: iframe.offsetHeight,
+        };
+      });
+    await test.info().attach('scroll-metrics', {
+      body: JSON.stringify(metrics, null, 2),
+      contentType: 'application/json',
+    });
     await expect(htmlReaderPage.nextPageButton).toBeVisible();
     await expect(htmlReaderPage.nextPageButton).toBeDisabled();
   });
