@@ -56,3 +56,52 @@ test.describe('PDF reader a11y', () => {
     await checkA11y(page, testInfo);
   });
 });
+
+test.describe('PDF reader loading state a11y', () => {
+  test('has no violations while the manifest is loading', async ({
+    page,
+  }, testInfo) => {
+    let release: () => void = () => undefined;
+    const gate = new Promise<void>((resolve) => (release = resolve));
+    await page.route(
+      '**/samples/pdf/single-resource-short.json',
+      async (route) => {
+        await gate;
+        await route.continue();
+      }
+    );
+    await page.goto('/pdf/single-resource-short', {
+      waitUntil: 'domcontentloaded',
+    });
+    await expect(page.getByText('Loading...')).toBeVisible();
+    await checkA11y(page, testInfo);
+    release();
+  });
+
+  test('has no violations while the PDF file is loading', async ({
+    page,
+  }, testInfo) => {
+    let release: () => void = () => undefined;
+    const gate = new Promise<void>((resolve) => (release = resolve));
+    let markRequested: () => void = () => undefined;
+    const pdfRequested = new Promise<void>(
+      (resolve) => (markRequested = resolve)
+    );
+    await page.route(
+      (url) =>
+        decodeURIComponent(url.href).includes('tagged_pdfs/33433131779294.pdf'),
+      async (route) => {
+        markRequested();
+        await gate;
+        await route.continue();
+      }
+    );
+    await page.goto('/pdf/fixed-height-embedded-collection', {
+      waitUntil: 'domcontentloaded',
+    });
+    await pdfRequested;
+    await expect(page.getByLabel('Loading book...')).toBeVisible();
+    await checkA11y(page, testInfo);
+    release();
+  });
+});

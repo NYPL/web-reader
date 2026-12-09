@@ -46,9 +46,6 @@ function findSuppression(ruleId: string, url: string): Suppression | undefined {
 }
 
 interface CheckA11yOptions {
-  tags?: string[]; // WCAG/best-practice rule sets to run; defaults to WCAG 2.1 AA below
-  include?: string[]; // scope the scan to these selectors only
-  exclude?: string[]; // carve out elements not under the team's control (e.g. 3rd-party widgets)
   disableRules?: string[]; // turn off specific rule IDs entirely; prefer the suppressions file instead
   failOn?: Impact; // minimum impact that fails the test; default "serious"
 }
@@ -58,17 +55,9 @@ export async function checkA11y(
   testInfo: TestInfo,
   options: CheckA11yOptions = {}
 ) {
-  const {
-    tags = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'best-practice'],
-    include,
-    exclude,
-    disableRules,
-    failOn = 'serious',
-  } = options;
-
+  const { disableRules, failOn = 'serious' } = options;
+  const tags = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'best-practice'];
   let builder = new AxeBuilder({ page }).withTags(tags);
-  if (include) include.forEach((sel) => (builder = builder.include(sel)));
-  if (exclude) exclude.forEach((sel) => (builder = builder.exclude(sel)));
   if (disableRules) builder = builder.disableRules(disableRules);
 
   // Runs axe-core against the current page state
