@@ -12,6 +12,8 @@ import { defineConfig, devices } from '@playwright/test';
  * See https://playwright.dev/docs/test-configuration.
  */
 
+const A11Y_SPECS = '**/*.a11y.spec.ts';
+
 export default defineConfig({
   testDir: './playwright',
   timeout: 30 * 1000,
@@ -36,19 +38,16 @@ export default defineConfig({
 
   /* Configure projects for major browsers */
   projects: [
-    {
-      name: 'chromium',
-      use: { ...devices['Desktop Chrome'] },
-    },
-
+    { name: 'chromium', use: { ...devices['Desktop Chrome'] } },
     {
       name: 'firefox',
       use: { ...devices['Desktop Firefox'] },
+      testIgnore: A11Y_SPECS,
     },
-
     {
       name: 'webkit',
       use: { ...devices['Desktop Safari'] },
+      testIgnore: A11Y_SPECS,
     },
 
     /* Test against mobile viewports. */
