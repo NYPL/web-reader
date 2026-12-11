@@ -371,6 +371,48 @@ To run all the tests as they run in CI:
 npm run test:ci
 ```
 
+### End-to-End Tests with Playwright
+
+Playwright specs live in `/playwright/tests` and run against the example app in Chromium, Firefox and WebKit. The tests expect the example app to be served at `http://localhost:1234`. To run Playwright tests:
+
+```bash
+npx playwright test
+```
+
+PDF examples need the CORS proxy described in [Prerequisites](#prerequisites).
+
+## Accessibility Testing
+
+Accessibility is checked automatically using [axe-core](https://github.com/dequelabs/axe-core):
+
+**End-to-end tests (Playwright + [@axe-core/playwright](https://www.npmjs.com/package/@axe-core/playwright))**
+
+Run only the accessibility specs with:
+
+```bash
+npx playwright test a11y
+```
+
+### Suppressing a known violation
+
+Prefer fixing violations. If one cannot be fixed immediately, add an entry to [`playwright/utils/a11y-suppressions.json`](/playwright/utils/a11y-suppressions.json):
+
+```json
+{
+  "ruleId": "color-contrast",
+  "ticket": "SCHOL-123",
+  "expires": "2026-12-31",
+  "reason": "Why this is suppressed",
+  "urlPattern": "/pdf/"
+}
+```
+
+- `ruleId`, `ticket` and `expires` (`YYYY-MM-DD`) are required; `reason` and `urlPattern` (regex or substring matched against the page URL) are optional.
+- A suppression stops applying after its `expires` date, the violation fails the test again, and a warning is logged.
+- `checkA11y` also accepts `disableRules` to turn off a rule entirely, but the suppressions file is preferred because it is tracked and expires.
+
+Automated checks don't replace manual testing with screen readers and keyboard navigation.
+
 ## Code Quality & Bundle Size Checks
 
 - `npm run lint` to lint the code yourself. Code quality enforcement is set up in pre-commit hooks with `prettier`, `husky`, and `lint-staged`.
