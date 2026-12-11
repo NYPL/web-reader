@@ -250,7 +250,7 @@ const PdfReaders = () => {
             however, it will use the value of the `height` prop.
           </Text>
           <WebReader
-            webpubManifestUrl={`${origin}/samples/pdf/multi-resource.json`}
+            webpubManifestUrl={`${origin}/samples/pdf/single-resource-short.json`}
             proxyUrl={pdfProxyUrl}
             pdfWorkerSrc={`${origin}/pdf-worker/pdf.worker.min.mjs`}
           />
