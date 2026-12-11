@@ -8,28 +8,34 @@ This project features an example application under `/example`, which is deployed
 
 ## Built With
 
-- [esbuild](https://esbuild.github.io/) - JavaScript bundler for the web-reader package
-- [react-pdf](https://react-pdf.org/) - For creating PDF files on the browser and server
+- [tsup](https://tsup.egoist.dev/) - Bundler for the web-reader package (ESM + CJS builds and type declarations)
+- [pdf.js (`pdfjs-dist`)](https://mozilla.github.io/pdf.js/) - Renders PDFs in the PDF reader (canvas, text and annotation layers). [react-pdf](https://react-pdf.org/) is only used by the `addTocToManifest` utility.
 - [chakra-ui](https://chakra-ui.com/) - For styling the default UI components
 - [TypeScript](https://www.npmjs.com/package/typescript) - JavaScript with syntax for types
 - [React](https://www.npmjs.com/package/react) - For creating user interface components
 - [Jest](https://jestjs.io/) & [React Testing Library](https://testing-library.com/) - For writing unit tests
+- [Playwright](https://playwright.dev/) - For end-to-end tests of the HTML and PDF readers (`/playwright`)
 - The Example App is packaged with [Parcel](https://parceljs.org/) & deployed with [Vercel](https://vercel.com/).
 
 ## Features
 
 - [x] HTML-based webpub support (for EPUB, MOBI, etc formats)
-- [x] PDF-based webpub support
+- [x] PDF-based webpub support, including single-resource and multi-resource PDFs
+  - [x] Progressive loading via HTTP byte-range requests
+  - [x] Selectable text and annotation (link) layers
+  - [x] Table of contents extraction for single-resource PDFs
 - [x] Customizable UI
+- [x] Responsive layouts for desktop and mobile
+- [x] Table of contents
 - [x] User settings
   - [x] Font family (HTML only)
   - [x] Font size (HTML only)
   - [x] Color scheme (night, day, sepia)
   - [x] Fullscreen
   - [x] Paginated / Scrolling mode toggle
-  - [x] Zoom (PDF only)
+  - [x] Zoom, fit to width / height, and rotate (PDF only)
 - [x] WAI-ARIA compliant accessibility
-- [x] Integration tested
+- [x] Unit tested (Jest) and end-to-end tested (Playwright)
 - [ ] Offline support (prefetch and cache desired content via Service Worker, along with host app shell)
 - [ ] Saving bookmarks / highlights
 
@@ -44,6 +50,33 @@ const ReaderPage = ({ manifestUrl }) => {
   return <WebReader webpubManifest={manifestUrl} />;
 };
 ```
+
+### Props
+
+`<WebReader />` and `useWebReader` accept the same arguments:
+
+| Prop                    | Type                                                 | Default                | Description                                                                                                                    |
+| ----------------------- | ---------------------------------------------------- | ---------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `webpubManifestUrl`     | `string`                                             | -                      | URL of the Webpub Manifest. The manifest's `metadata.conformsTo` decides whether the HTML or PDF reader is used.               |
+| `isLoading`             | `boolean`                                            | `false`                | Show the loading skeleton while your app is still preparing the manifest URL. The manifest is not fetched while `true`.        |
+| `proxyUrl`              | `string`                                             | -                      | CORS proxy prefix used to fetch resources (needed for most third-party PDFs).                                                  |
+| `getContent`            | `(href, proxyUrl?) => Promise<string \| Uint8Array>` | -                      | Custom fetcher for resources, e.g. to decrypt content. See [Decryption](#decryption).                                          |
+| `pdfWorkerSrc`          | `string`                                             | -                      | URL of the pdf.js worker file. Required for the PDF reader and `addTocToManifest`.                                             |
+| `injectablesReflowable` | `Injectable[]`                                       | -                      | Styles/scripts injected into reflowable HTML content.                                                                          |
+| `injectablesFixed`      | `Injectable[]`                                       | -                      | Styles/scripts injected into fixed-layout HTML content.                                                                        |
+| `height`                | `string`                                             | `calc(100vh - 49px)`   | CSS height of the reader in paginated mode (and in scrolling mode when `growWhenScrolling` is `false`).                        |
+| `growWhenScrolling`     | `boolean`                                            | `true`                 | Grow to fit content in scrolling mode rather than using an internal scrollbar.                                                 |
+| `readerSettings`        | `Partial<ReaderSettings>`                            | see `DEFAULT_SETTINGS` | Initial `colorMode`, `isScrolling`, `fontSize` and `fontFamily`.                                                               |
+| `persistLastLocation`   | `boolean`                                            | `true`                 | Persist and restore the reading location via local storage.                                                                    |
+| `persistSettings`       | `boolean`                                            | `true`                 | Persist and restore reader settings via local storage.                                                                         |
+| `toggleFullScreen`      | `() => void`                                         | -                      | Take over fullscreen handling. See [Fullscreen mode and accessibility](#fullscreen-mode-and-accessibility).                    |
+| `onTrackEvent`          | `(event: WebReaderUiEvent) => void`                  | -                      | Called on UI interactions (zoom, fit mode, rotate, page navigation, table of contents, fullscreen) with `{ uiText, uiState }`. |
+
+### Exports
+
+Besides the default `WebReader` component, the package exports `useWebReader`, `useHtmlReader`, `usePdfReader`, `addTocToManifest`, `getTheme`, `useColorModeValue`, `clearWebReaderLocalStorage` (clears persisted settings and locations, e.g. on logout), the constants in [`src/constants.ts`](/src/constants.ts), and the `WebpubManifest`, `ReadiumLink` and `WebReaderUiEvent` types.
+
+### More examples
 
 - [More React examples](/example/index.tsx) - Includes examples that render EPUB2 & EPUB3 based webpubs, remote hosted webpubs, and PDFs
 - [usePDFReader hook example](/example/use-pdf-reader.tsx) - Useful for instances when you know you're only going to be using the web-reader to open PDFs
@@ -122,18 +155,6 @@ There are two different injectables props you can pass to the web reader.
 - `injectablesFixed` is being used in Open eBooks as a way to style picture books. It could also be used to style other formats like audio and video files.
 
 Your app can provide both props or only one. The reader will decide which one to load into the iframe based on the book format defined in the webpub manifest.
-
-## Required CSS for the PDF Reader (Text & Annotation Layers)
-
-When rendering PDFs the library relies on `react-pdf`'s text and annotation layer styles.
-
-To avoid importing global CSS from inside distributed JS in Next.js applications, you must import global CSS only from the app root (`pages/_app.js` / `pages/_app.tsx` or `app/layout.tsx`). After installing `@nypl/web-reader`, import the following CSS from your application root:
-
-```js
-// pages/_app.tsx or app/layout.tsx
-import 'react-pdf/dist/esm/Page/AnnotationLayer.css';
-import 'react-pdf/dist/esm/Page/TextLayer.css';
-```
 
 ## Other Injectables
 
@@ -272,19 +293,25 @@ This is the folder structure:
 
 ```txt
 /example            # example app packaged by Parcel
-  index.html
   index.tsx         # entrypoint for the demo app
+  use-html-reader.tsx / use-pdf-reader.tsx  # hook examples
+  cors-proxy.js     # local CORS proxy for PDF examples
 /src
   /HtmlReader       # the HTML Reader used for ePub or any other HTML content
-  /PdfReader        # a stub for the coming PDF Reader
+  /PdfReader        # the pdf.js-based PDF Reader (also addTocToManifest)
+  /Readium          # Readium types (Locator, Injectable)
+  /WebpubManifestTypes  # Webpub Manifest types
   /ui               # the react components for our default UI
     manager.tsx     # the fully-formed default UI
+    /toolbar        # page navigation, view controls, doc actions
+    /theme          # Chakra theme
   /utils
+  constants.ts      # shared constants and defaults
   index.tsx         # exports the main React Component <WebReader />
   types.ts          # commonly used types
   useWebReader.tsx  # the React hook providing the main API into the reader
-/test
-  blah.test.tsx     # unit tests go here
+/tests              # Jest unit tests
+/playwright         # Playwright end-to-end tests
 ```
 
 ### Decryption
@@ -292,7 +319,7 @@ This is the folder structure:
 The web reader does support DRM via two possible routes:
 
 1. The default Readium suggested method is to have a server-side "streamer" between the content server and the application. This server would fetch the encrypted DRM content, decrypt it, and then serve the decrypted assets individually to the client alongside a webpub manifest pointing to these decrypted assets. One example of such a streamer is [readium/r2-streamer-js](https://github.com/readium/r2-streamer-js).
-1. If decryption cannot be performed in a streamer, the web-reader can support client-side decryption of licensed content. This is done by passing a `getContent` function to either the `<WebReader>` component or the `useWebReader` hook. It has the type signature `(resourceUrl: string) => Promise<string>`, and can thus be used to fetch and decrypt (or otherwise manipulate) content before it is passed to the iframe for rendering.
+1. If decryption cannot be performed in a streamer, the web-reader can support client-side decryption of licensed content. This is done by passing a `getContent` function to either the `<WebReader>` component or the `useWebReader` hook. It has the type signature `(href: string, proxyUrl?: string) => Promise<string | Uint8Array>`, and can thus be used to fetch and decrypt (or otherwise manipulate) content before it is passed to the iframe for rendering.
 
 ## Getting Started
 
@@ -300,7 +327,7 @@ These instructions will get you a copy of the project up and running on your loc
 
 ### Prerequisites
 
-1. Before getting started, be sure to run `npm install`.
+1. Run `nvm use`, then run `npm install`.
 
 2. In order to open any of the PDF examples in the Example App, you'll need to allow urls in a `WebpubManifest` to be proxied. This is done by passing a `proxyUrl` to the `<WebReader>` component. In order to do that, you must have a proxy running somewhere.
 
@@ -322,27 +349,11 @@ The example will rebundle on change, but you have to refresh your browser to see
 
 ## Development Notes
 
-### Performance Optimizations
-
-Please see the main `tsdx` [optimizations docs](https://github.com/palmerhq/tsdx#optimizations). In particular, know that you can take advantage of development-only optimizations:
-
-```js
-// ./types/index.d.ts
-declare var __DEV__: boolean;
-
-// inside your code...
-if (__DEV__) {
-  console.log('foo');
-}
-```
-
-You can also choose to install and use [invariant](https://github.com/palmerhq/tsdx#invariant) and [warning](https://github.com/palmerhq/tsdx#warning) functions.
-
 ### Module Formats
 
-CJS and ESModules module formats are supported.
+CJS and ESModules module formats are supported, built with tsup (see `tsup.config.ts`).
 
-The appropriate paths are configured in `package.json` and `dist/index.js` accordingly. Please [report](https://github.com/NYPL-Simplified/web-reader/issues) if any issues are found.
+The appropriate paths are configured in `package.json` and `dist/index.js` accordingly. Please [report](https://github.com/NYPL/web-reader/issues) if any issues are found.
 
 ## Running the Tests
 
@@ -360,6 +371,48 @@ To run all the tests as they run in CI:
 npm run test:ci
 ```
 
+### End-to-End Tests with Playwright
+
+Playwright specs live in `/playwright/tests` and run against the example app in Chromium, Firefox and WebKit. The tests expect the example app to be served at `http://localhost:1234`. To run Playwright tests:
+
+```bash
+npx playwright test
+```
+
+PDF examples need the CORS proxy described in [Prerequisites](#prerequisites).
+
+## Accessibility Testing
+
+Accessibility is checked automatically using [axe-core](https://github.com/dequelabs/axe-core):
+
+**End-to-end tests (Playwright + [@axe-core/playwright](https://www.npmjs.com/package/@axe-core/playwright))**
+
+Run only the accessibility specs with:
+
+```bash
+npx playwright test a11y
+```
+
+### Suppressing a known violation
+
+Prefer fixing violations. If one cannot be fixed immediately, add an entry to [`playwright/utils/a11y-suppressions.json`](/playwright/utils/a11y-suppressions.json):
+
+```json
+{
+  "ruleId": "color-contrast",
+  "ticket": "SCHOL-123",
+  "expires": "2026-12-31",
+  "reason": "Why this is suppressed",
+  "urlPattern": "/pdf/"
+}
+```
+
+- `ruleId`, `ticket` and `expires` (`YYYY-MM-DD`) are required; `reason` and `urlPattern` (regex or substring matched against the page URL) are optional.
+- A suppression stops applying after its `expires` date, the violation fails the test again, and a warning is logged.
+- `checkA11y` also accepts `disableRules` to turn off a rule entirely, but the suppressions file is preferred because it is tracked and expires.
+
+Automated checks don't replace manual testing with screen readers and keyboard navigation.
+
 ## Code Quality & Bundle Size Checks
 
 - `npm run lint` to lint the code yourself. Code quality enforcement is set up in pre-commit hooks with `prettier`, `husky`, and `lint-staged`.
@@ -375,7 +428,7 @@ There are three Github Actions Workflows:
 
 ## Versioning
 
-We use [SemVer](https://semver.org/) for versioning. For the versions available, see the [releases](https://github.com/NYPL-Simplified/web-reader/releases) on this repository.
+We use [SemVer](https://semver.org/) for versioning. For the versions available, see the [releases](https://github.com/NYPL/web-reader/releases) on this repository.
 
 ## Publishing to NPM
 
