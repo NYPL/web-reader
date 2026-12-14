@@ -424,6 +424,7 @@ Automated checks don't replace manual testing with screen readers and keyboard n
 There are three Github Actions Workflows:
 
 - `main` - installs deps w/ cache, lints, tests, and builds on all pushes against a Node and OS matrix
+- `playwright` - runs the end-to-end and accessibility tests on every pull request (opened, synchronized, reopened)
 - `size` - comments cost comparison of your library on every pull request using [size-limit](https://github.com/ai/size-limit)
 
 ## Versioning
