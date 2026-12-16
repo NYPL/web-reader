@@ -28,7 +28,7 @@ import readiumDefault from 'url:../src/HtmlReader/ReadiumCss/ReadiumCSS-default.
 import WebReader from '../src';
 import addTocToManifest from '../src/PdfReader/addTocToManifest';
 import { Injectable } from '../src/Readium/Injectable';
-import { WebpubManifest } from '../src/types';
+import { WebpubManifest, WebReaderHandle } from '../src/types';
 import { getTheme } from '../src/ui/theme';
 import mobyEpub2Manifest from './static/samples/moby-epub2-exploded/manifest.json';
 import pdfSingleResourceManifest from './static/samples/pdf/single-resource-short.json';
@@ -164,6 +164,9 @@ const PdfReaders = () => {
           proxyUrl={pdfProxyUrl}
           pdfWorkerSrc={`${origin}/pdf-worker/pdf.worker.min.mjs`}
         />
+      </Route>
+      <Route path={`/pdf/go-to-page`}>
+        <GoToPageExample />
       </Route>
       <Route path={`/pdf/large`}>
         <WebReader
@@ -342,6 +345,35 @@ const SingleResourcePdf = () => {
       proxyUrl={pdfProxyUrl}
       pdfWorkerSrc={`${origin}/pdf-worker/pdf.worker.min.mjs`}
     />
+  );
+};
+
+const GoToPageExample = () => {
+  const GO_TO_PAGE_LINKS = [1, 3, 5, 10];
+  const readerRef = React.useRef<WebReaderHandle>(null);
+
+  const handleClick =
+    (page: number) => (event: React.MouseEvent<HTMLAnchorElement>) => {
+      event.preventDefault();
+      readerRef.current?.goToPageNumber(page);
+    };
+
+  return (
+    <Stack>
+      <Stack aria-label="Jump to page">
+        {GO_TO_PAGE_LINKS.map((page) => (
+          <a key={page} href={`#page=${page}`} onClick={handleClick(page)}>
+            Go to page {page}
+          </a>
+        ))}
+      </Stack>
+      <WebReader
+        ref={readerRef}
+        webpubManifestUrl="/samples/pdf/single-resource-short.json"
+        proxyUrl={pdfProxyUrl}
+        pdfWorkerSrc={`${origin}/pdf-worker/pdf.worker.min.mjs`}
+      />
+    </Stack>
   );
 };
 
@@ -530,6 +562,11 @@ const HomePage = () => {
             </ListItem>
             <ListItem>
               <Link to="/pdf/large">Single-PDF Webpub (large file)</Link>
+            </ListItem>
+            <ListItem>
+              <Link to="/pdf/go-to-page">
+                Go to page from external links (ref handle)
+              </Link>
             </ListItem>
             <ListItem>
               <Link to="/pdf/collection">Multi-PDF Webpub</Link>

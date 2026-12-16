@@ -98,6 +98,14 @@ export type ActiveReader = PDFActiveReader | HTMLActiveReader;
 
 export type ReaderReturn = InactiveReader | LoadingReader | ActiveReader;
 
+/**
+ * Imperative handle exposed through a ref on the `WebReader` component, so
+ * consuming apps can drive the reader without remounting it.
+ */
+export type WebReaderHandle = {
+  goToPageNumber: (page: number) => void;
+};
+
 // should fetch and decrypt a resource
 export type GetContent<T extends string | Uint8Array> = (
   href: string,

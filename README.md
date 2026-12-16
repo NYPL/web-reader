@@ -74,7 +74,37 @@ const ReaderPage = ({ manifestUrl }) => {
 
 ### Exports
 
-Besides the default `WebReader` component, the package exports `useWebReader`, `useHtmlReader`, `usePdfReader`, `addTocToManifest`, `getTheme`, `useColorModeValue`, `clearWebReaderLocalStorage` (clears persisted settings and locations, e.g. on logout), the constants in [`src/constants.ts`](/src/constants.ts), and the `WebpubManifest`, `ReadiumLink` and `WebReaderUiEvent` types.
+Besides the default `WebReader` component, the package exports `useWebReader`, `useHtmlReader`, `usePdfReader`, `addTocToManifest`, `getTheme`, `useColorModeValue`, `clearWebReaderLocalStorage` (clears persisted settings and locations, e.g. on logout), the constants in [`src/constants.ts`](/src/constants.ts), and the `WebpubManifest`, `ReadiumLink`, `WebReaderHandle` and `WebReaderUiEvent` types.
+
+### Controlling the reader from a consuming app (ref handle)
+
+`<WebReader />` accepts a `ref` that exposes a small imperative handle, typed as `WebReaderHandle`. Use it to drive the reader from your own UI, such as a table of contents, citations or search results, without remounting the reader or reloading the PDF.
+
+`goToPageNumber(page: number)` Scrolls to a page. Out-of-range values are clamped to the first or last page.
+
+```tsx
+import WebReader, { WebReaderHandle } from '@nypl/web-reader';
+import { useRef } from 'react';
+
+const ReaderPage = ({ manifestUrl }) => {
+  const readerRef = useRef<WebReaderHandle>(null);
+
+  return (
+    <>
+      <a
+        href="#page=12"
+        onClick={(event) => {
+          event.preventDefault();
+          readerRef.current?.goToPageNumber(12);
+        }}
+      >
+        Go to page 12
+      </a>
+      <WebReader ref={readerRef} webpubManifestUrl={manifestUrl} />
+    </>
+  );
+};
+```
 
 ### More examples
 
