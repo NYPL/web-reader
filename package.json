@@ -68,7 +68,7 @@
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.1",
-    "@babel/core": "7.24.3",
+    "@babel/core": "7.29.20",
     "@emotion/jest": "11.11.0",
     "@playwright/test": "1.65.2",
     "@testing-library/jest-dom": "6.1.3",
@@ -97,7 +97,7 @@
     "jest-environment-jsdom": "30.2.0",
     "jest-watch-typeahead": "2.2.0",
     "lint-staged": "11.2.6",
-    "parcel": "2.16.3",
+    "parcel": "2.16.4",
     "parcel-config-precache-manifest": "0.0.4",
     "parcel-reporter-static-files-copy": "1.5.3",
     "prettier": "3.8.1",
@@ -106,12 +106,12 @@
     "react-app-polyfill": "2.0.0",
     "react-dom": "18.2.0",
     "react-router-dom": "5.3.4",
-    "release-it": "19.2.4",
+    "release-it": "21.3.0",
     "size-limit": "4.12.0",
     "start-server-and-test": "2.0.3",
     "ts-jest": "29.0.5",
     "ts-node": "10.9.2",
-    "tsup": "8.5.1",
+    "tsup": "9.0.0",
     "typescript": "5.9.3"
   },
   "dependencies": {
